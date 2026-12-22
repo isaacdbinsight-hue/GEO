@@ -6,7 +6,7 @@
   <title>GEO Audit MVP — 生成式引擎優化互動 Demo</title>
   <style>
     :root {
-      color-scheme: dark;a
+      color-scheme: dark;
       --bg: #09090d;
       --panel: #12111d;
       --panel-2: #191729;
@@ -31,39 +31,70 @@
       color: var(--text) !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
     }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 56px; }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 18px; }
     h1 { margin: 0; font-size: 24px; }
     .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
-    .score-box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px 20px; min-width: 160px; text-align: right; }
-    .score { font-size: 32px; font-weight: 800; color: #d8b4fe; }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .top-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .score-box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 12px 18px; min-width: 150px; text-align: right; }
+    .score { font-size: 30px; font-weight: 800; color: #d8b4fe; }
     button, select, input {
       font: inherit;
       color: var(--text);
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       font-size: 13px;
     }
-    button { cursor: pointer; }
-    button.active, button:hover { border-color: var(--purple); background: var(--purple-soft); }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    button { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    button.primary, button.active, button:hover { border-color: var(--purple); background: var(--purple-soft); }
+    button.primary { background: rgba(147, 51, 234, 0.35); font-weight: 600; }
+
+    .url-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .url-form { display: flex; flex-wrap: wrap; gap: 10px; }
+    .url-form input { flex: 1 1 320px; background: #0d0c16; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    .presets-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+    .target-meta { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+    .target-meta a { color: #d8b4fe; text-decoration: none; }
+    .target-meta a:hover { text-decoration: underline; }
+    .err-text { color: var(--bad); font-size: 12px; margin-top: 8px; min-height: 16px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 18px; }
     .card h2 { margin: 0 0 10px; font-size: 16px; }
-    .note { background: var(--purple-soft); border-left: 3px solid var(--purple); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #e9d5ff; margin-bottom: 12px; }
+    .note { background: var(--purple-soft); border-left: 3px solid var(--purple); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #e9d5ff; margin-bottom: 12px; line-height: 1.6; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+    .row-sub { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
     .chk { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 13px; cursor: pointer; }
-    .rec { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); font-size: 12px; }
+    .rec { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; }
     .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 6px; }
     .P0 { background: rgba(251,113,133,.2); color: var(--bad); }
     .P1 { background: rgba(251,191,36,.2); color: var(--warn); }
     .OK { background: rgba(52,211,153,.2); color: var(--ok); }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { color: var(--muted); }
+
+    /* 面試講稿 Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; z-index: 40; }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: 0; height: 100vh; width: min(440px, 92vw);
+      background: #11101b; border-left: 1px solid var(--border); padding: 22px;
+      overflow-y: auto; transform: translateX(100%); transition: transform 0.2s ease; z-index: 50;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-top: 12px; font-size: 13px; line-height: 1.65; }
+    .drawer-box h3 { margin: 0 0 6px; font-size: 14px; color: #e9d5ff; }
   </style>
 </head>
 <body>
@@ -71,15 +102,29 @@
     <div class="top">
       <div>
         <h1>GEO Audit MVP（黑紫 Demo）</h1>
-        <div class="sub">免後端單檔原型：GSC 邊界提示、TXT/爬蟲開關、GEO 建議引擎與抽樣對比</div>
+        <div class="sub">免後端單檔原型：輸入 URL 檢查、GSC 邊界提示、TXT/爬蟲開關、GEO 建議引擎與抽樣對比</div>
       </div>
-      <div class="score-box">
-        <div class="sub" style="margin:0">MVP 自訂總分</div>
-        <div class="score" id="scoreValue">--</div>
+      <div class="top-actions">
+        <button type="button" id="openDrawerBtn">面試講稿</button>
+        <div class="score-box">
+          <div class="sub" style="margin:0">MVP 自訂總分</div>
+          <div class="score" id="scoreValue">--</div>
+        </div>
       </div>
     </div>
 
-    <div class="bar" id="presetBar"></div>
+    <section class="url-bar">
+      <form class="url-form" id="urlForm">
+        <input id="urlInput" type="text" placeholder="輸入要檢查的 URL，例如 https://example.com/geo-guide" aria-label="目標 URL" />
+        <input id="questionInput" type="text" placeholder="目標 AI 問題（選填）" aria-label="目標問題" />
+        <button type="submit" class="primary">載入並探測 URL</button>
+      </form>
+      <div class="err-text" id="urlError"></div>
+      <div class="target-meta" id="targetMeta"></div>
+      <div class="presets" id="presetBar">
+        <span class="presets-label">快速情境：</span>
+      </div>
+    </section>
 
     <div class="grid-3">
       <section class="card">
@@ -97,7 +142,7 @@
       <section class="card">
         <h2>2. TXT 檔案與 AI 爬蟲</h2>
         <div id="fileRows"></div>
-        <div style="margin-top:12px;font-size:12px;color:var(--muted);">AI 爬蟲開關（點擊切換）</div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted);">AI 爬蟲開關（點擊切換模擬）</div>
         <div id="botRows" style="margin-top:6px;"></div>
       </section>
 
@@ -146,41 +191,70 @@
 
       <table>
         <thead>
-          <tr><th>平台</th><th>階段</th><th>狀態</th><th>紀錄</th></tr>
+          <tr><th>網址 / 問題</th><th>平台</th><th>階段</th><th>狀態</th><th>紀錄</th></tr>
         </thead>
         <tbody id="logsBody"></tbody>
       </table>
     </section>
   </div>
 
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="interviewDrawer" aria-label="面試講稿">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:16px;">面試 3 分鐘講稿</strong>
+      <button type="button" id="closeDrawerBtn">關閉</button>
+    </div>
+    <div class="drawer-box">
+      <h3>1. 開場定位</h3>
+      「我先貼入目標 URL，確認 GSC 索引與 robots/sitemap/llms.txt 能不能被抓，再檢查內容結構是否容易被 AI 引用。」
+    </div>
+    <div class="drawer-box">
+      <h3>2. 為什麼不直接爬 AI 網頁版？</h3>
+      「登入牆、反爬蟲與波動成本太高。MVP 刻意把邊界寫在卡片上，用人工抽樣做 Before / After 留存。」
+    </div>
+    <div class="drawer-box">
+      <h3>3. 遇到 CORS 怎麼辦？</h3>
+      「純前端直接 fetch 外部網域常被 CORS 擋住，所以 Demo 保留手動開關與模擬情境；正式版會改放後端或 Worker 做抓取。」
+    </div>
+  </aside>
+
   <script>
     const PRESETS = [
       {
-        id: 'docs', label: '健康技術部落格', gsc: 'indexed',
+        id: 'docs', label: '健康技術部落格',
+        url: 'https://docs.example.com/geo/overview',
+        question: '這頁如何說明 GEO 與 SEO 的差異？',
+        gsc: 'indexed',
         files: [
-          { name: 'robots.txt', ok: true, note: '200 OK' },
-          { name: 'sitemap.xml', ok: true, note: '128 URLs' },
-          { name: 'llms.txt', ok: true, note: '已提供摘要' }
+          { path: '/robots.txt', ok: true, note: '預設模擬：200 OK' },
+          { path: '/sitemap.xml', ok: true, note: '預設模擬：已宣告' },
+          { path: '/llms.txt', ok: true, note: '預設模擬：提供摘要' }
         ],
         bots: { GPTBot: true, 'OAI-SearchBot': true, PerplexityBot: true },
         checks: { summary: true, faq: true, source: true, table: true }
       },
       {
-        id: 'blocked', label: '被 robots 擋住的新手站', gsc: 'blocked_noindex',
+        id: 'blocked', label: '被 robots 擋住的新手站',
+        url: 'https://staging.example.com/pricing-draft',
+        question: '方案定價與支援範圍是什麼？',
+        gsc: 'blocked_noindex',
         files: [
-          { name: 'robots.txt', ok: false, note: 'Disallow: /' },
-          { name: 'sitemap.xml', ok: false, note: '404' },
-          { name: 'llms.txt', ok: false, note: '404' }
+          { path: '/robots.txt', ok: false, note: '預設模擬：Disallow: /' },
+          { path: '/sitemap.xml', ok: false, note: '預設模擬：404' },
+          { path: '/llms.txt', ok: false, note: '預設模擬：404' }
         ],
         bots: { GPTBot: false, 'OAI-SearchBot': false, PerplexityBot: false },
         checks: { summary: false, faq: true, source: false, table: false }
       },
       {
-        id: 'conflict', label: 'Canonical 衝突範例', gsc: 'canonical_conflict',
+        id: 'conflict', label: 'Canonical 衝突範例',
+        url: 'https://guide.example.com/ai-compliance',
+        question: '資料治理有哪些重點？',
+        gsc: 'canonical_conflict',
         files: [
-          { name: 'robots.txt', ok: true, note: '200 OK' },
-          { name: 'sitemap.xml', ok: true, note: '42 URLs' },
-          { name: 'llms.txt', ok: false, note: '未建立' }
+          { path: '/robots.txt', ok: true, note: '預設模擬：200 OK' },
+          { path: '/sitemap.xml', ok: true, note: '預設模擬：42 URLs' },
+          { path: '/llms.txt', ok: false, note: '預設模擬：未建立' }
         ],
         bots: { GPTBot: true, 'OAI-SearchBot': true, PerplexityBot: false },
         checks: { summary: true, faq: false, source: true, table: false }
@@ -202,13 +276,15 @@
     ];
 
     const DEFAULT_LOGS = [
-      { engine: 'Perplexity', stage: 'Before', status: 'not_cited', prompt: '缺少一句話定義，未引用本站。' },
-      { engine: 'ChatGPT Web', stage: 'After', status: 'cited', prompt: '補上 FAQ 與摘要後，成功帶出連結。' }
+      { url: 'https://docs.example.com/geo/overview', engine: 'Perplexity', stage: 'Before', status: 'not_cited', prompt: '缺少一句話定義，未引用本站。' },
+      { url: 'https://docs.example.com/geo/overview', engine: 'ChatGPT Web', stage: 'After', status: 'cited', prompt: '補上 FAQ 與摘要後，成功帶出連結。' }
     ];
 
-    const STORAGE_KEY = 'geo_audit_mvp_logs_v2';
+    const STORAGE_KEY = 'geo_audit_mvp_logs_v3';
     let state = {
       presetId: 'docs',
+      url: PRESETS[0].url,
+      question: PRESETS[0].question,
       gsc: 'indexed',
       files: JSON.parse(JSON.stringify(PRESETS[0].files)),
       bots: { ...PRESETS[0].bots },
@@ -227,33 +303,100 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.logs)); } catch {}
     }
 
+    function normalizeUrl(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return null;
+      const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+      try {
+        const parsed = new URL(withScheme);
+        if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    async function probeFilesForOrigin(origin) {
+      const targets = ['/robots.txt', '/sitemap.xml', '/llms.txt'];
+      const results = await Promise.all(targets.map(async (path) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        try {
+          const res = await fetch(origin + path, { mode: 'cors', signal: controller.signal });
+          clearTimeout(timer);
+          return {
+            path,
+            ok: res.ok,
+            note: res.ok ? `即時探測：HTTP ${res.status}` : `即時探測：HTTP ${res.status}`
+          };
+        } catch {
+          clearTimeout(timer);
+          return {
+            path,
+            ok: false,
+            note: 'CORS 阻擋或無法連線（可手動切換）'
+          };
+        }
+      }));
+      state.files = results;
+      render();
+    }
+
     function render() {
+      const parsed = normalizeUrl(state.url) || new URL(PRESETS[0].url);
+      const origin = parsed.origin;
+
       const bar = document.getElementById('presetBar');
-      bar.innerHTML = PRESETS.map(p =>
-        `<button type="button" class="${p.id === state.presetId ? 'active' : ''}" data-p="${p.id}">${p.label}</button>`
-      ).join('');
-      bar.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-        const p = PRESETS.find(x => x.id === b.dataset.p);
-        state.presetId = p.id;
-        state.gsc = p.gsc;
-        state.files = JSON.parse(JSON.stringify(p.files));
-        state.bots = { ...p.bots };
-        state.checks = { ...p.checks };
-        document.getElementById('gscScenarioSelect').value = p.gsc;
-        render();
+      const labelSpan = bar.querySelector('.presets-label');
+      bar.innerHTML = '';
+      if (labelSpan) bar.appendChild(labelSpan);
+      PRESETS.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = p.id === state.presetId ? 'active' : '';
+        b.textContent = p.label;
+        b.onclick = () => {
+          state.presetId = p.id;
+          state.url = p.url;
+          state.question = p.question;
+          state.gsc = p.gsc;
+          state.files = JSON.parse(JSON.stringify(p.files));
+          state.bots = { ...p.bots };
+          state.checks = { ...p.checks };
+          document.getElementById('urlInput').value = p.url;
+          document.getElementById('questionInput').value = p.question;
+          document.getElementById('gscScenarioSelect').value = p.gsc;
+          document.getElementById('urlError').textContent = '';
+          render();
+        };
+        bar.appendChild(b);
       });
 
+      document.getElementById('targetMeta').innerHTML = `
+        <span>目標網域：<strong>${origin}</strong></span>
+        <a href="${origin}/robots.txt" target="_blank" rel="noopener">開啟 robots.txt</a>
+        <a href="${origin}/sitemap.xml" target="_blank" rel="noopener">開啟 sitemap.xml</a>
+        <a href="${origin}/llms.txt" target="_blank" rel="noopener">開啟 llms.txt</a>
+      `;
+
       const g = GSC_META[state.gsc];
-      document.getElementById('gscDetails').innerHTML = `<div>狀態：<strong>${g.label}</strong></div><div>${g.info}</div>`;
+      document.getElementById('gscDetails').innerHTML = `
+        <div>網址：<code>${parsed.href}</code></div>
+        <div>狀態：<strong>${g.label}</strong></div>
+        <div>${g.info}</div>
+      `;
 
       const fileRows = document.getElementById('fileRows');
       fileRows.innerHTML = state.files.map((f, i) =>
-        `<div class="row"><span><strong>${f.name}</strong> · ${f.note}</span><button type="button" data-f="${i}">${f.ok ? 'OK' : '缺/擋'}</button></div>`
+        `<div class="row">
+          <span><strong>${f.path}</strong><span class="row-sub">${f.note}</span></span>
+          <button type="button" data-f="${i}">${f.ok ? 'OK' : '缺/擋'}</button>
+        </div>`
       ).join('');
       fileRows.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
         const f = state.files[Number(b.dataset.f)];
         f.ok = !f.ok;
-        f.note = f.ok ? '200 OK' : '需檢查';
+        f.note = f.ok ? '手動標記：可用' : '手動標記：缺失/阻擋';
         render();
       });
 
@@ -294,9 +437,26 @@
       const statusLabel = { cited: '已引用', not_cited: '未引用', hallucinated: '幻覺／誤植' };
       const rows = state.filter === 'all' ? state.logs : state.logs.filter(l => l.status === state.filter);
       document.getElementById('logsBody').innerHTML = rows.map(l =>
-        `<tr><td>${l.engine}</td><td>${l.stage}</td><td>${statusLabel[l.status] || l.status}</td><td>${l.prompt}</td></tr>`
-      ).join('') || '<tr><td colspan="4">無符合紀錄</td></tr>';
+        `<tr><td><code>${l.url || parsed.href}</code></td><td>${l.engine}</td><td>${l.stage}</td><td>${statusLabel[l.status] || l.status}</td><td>${l.prompt}</td></tr>`
+      ).join('') || '<tr><td colspan="5">無符合紀錄</td></tr>';
     }
+
+    document.getElementById('urlForm').onsubmit = async e => {
+      e.preventDefault();
+      const parsed = normalizeUrl(document.getElementById('urlInput').value);
+      const errEl = document.getElementById('urlError');
+      if (!parsed) {
+        errEl.textContent = '請輸入有效的網址（例如 https://example.com/page）。';
+        return;
+      }
+      errEl.textContent = '正在嘗試探測 robots.txt / sitemap.xml / llms.txt...';
+      state.presetId = '';
+      state.url = parsed.href;
+      state.question = document.getElementById('questionInput').value.trim();
+      render();
+      await probeFilesForOrigin(parsed.origin);
+      errEl.textContent = '已完成探測（若目標網站封鎖跨網域讀取，會顯示 CORS 阻擋，可手動切換）。';
+    };
 
     document.getElementById('gscScenarioSelect').onchange = e => { state.gsc = e.target.value; render(); };
     document.getElementById('filterStatusSelect').onchange = e => { state.filter = e.target.value; render(); };
@@ -306,6 +466,7 @@
       const prompt = document.getElementById('logPrompt').value.trim();
       if (!prompt) return;
       state.logs.unshift({
+        url: state.url,
         engine: document.getElementById('logEngine').value,
         stage: document.getElementById('logStage').value,
         status: document.getElementById('logStatus').value,
@@ -315,6 +476,19 @@
       saveLogs();
       render();
     };
+
+    const drawer = document.getElementById('interviewDrawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+    const toggleDrawer = open => {
+      drawer.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+    };
+    document.getElementById('openDrawerBtn').onclick = () => toggleDrawer(true);
+    document.getElementById('closeDrawerBtn').onclick = () => toggleDrawer(false);
+    backdrop.onclick = () => toggleDrawer(false);
+
+    document.getElementById('urlInput').value = state.url;
+    document.getElementById('questionInput').value = state.question;
     render();
   </script>
 </body>
