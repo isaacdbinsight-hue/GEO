@@ -1,232 +1,311 @@
-<script>
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEO Audit MVP — 生成式引擎優化互動 Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;a
+      --bg: #09090d;
+      --panel: #12111d;
+      --panel-2: #191729;
+      --border: #322656;
+      --text: #f4f1ff;
+      --muted: #a699c9;
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.16);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #09090d !important;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(168, 85, 247, 0.24), transparent),
+        radial-gradient(circle at 85% 20%, rgba(126, 34, 206, 0.16), transparent);
+      color: var(--text) !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 24px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .score-box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px 20px; min-width: 160px; text-align: right; }
+    .score { font-size: 32px; font-weight: 800; color: #d8b4fe; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    button, select, input {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    button { cursor: pointer; }
+    button.active, button:hover { border-color: var(--purple); background: var(--purple-soft); }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 18px; }
+    .card h2 { margin: 0 0 10px; font-size: 16px; }
+    .note { background: var(--purple-soft); border-left: 3px solid var(--purple); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #e9d5ff; margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+    .chk { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 13px; cursor: pointer; }
+    .rec { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); font-size: 12px; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 6px; }
+    .P0 { background: rgba(251,113,133,.2); color: var(--bad); }
+    .P1 { background: rgba(251,191,36,.2); color: var(--warn); }
+    .OK { background: rgba(52,211,153,.2); color: var(--ok); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>GEO Audit MVP（黑紫 Demo）</h1>
+        <div class="sub">免後端單檔原型：GSC 邊界提示、TXT/爬蟲開關、GEO 建議引擎與抽樣對比</div>
+      </div>
+      <div class="score-box">
+        <div class="sub" style="margin:0">MVP 自訂總分</div>
+        <div class="score" id="scoreValue">--</div>
+      </div>
+    </div>
+
+    <div class="bar" id="presetBar"></div>
+
+    <div class="grid-3">
+      <section class="card">
+        <h2>1. GSC 網址檢查狀態</h2>
+        <select id="gscScenarioSelect" style="width:100%;margin-bottom:10px;">
+          <option value="indexed">已建立索引（正常）</option>
+          <option value="crawled_not_indexed">已檢索但目前尚未建立索引</option>
+          <option value="canonical_conflict">Canonical 衝突警告</option>
+          <option value="blocked_noindex">robots.txt 封鎖 / noindex</option>
+        </select>
+        <div class="note">邊界提示：GSC 不會顯示 AI 網頁版試找 URL 的紀錄，只反映 Google 搜尋抓取與索引。</div>
+        <div id="gscDetails" style="font-size:13px;line-height:1.8;"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. TXT 檔案與 AI 爬蟲</h2>
+        <div id="fileRows"></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted);">AI 爬蟲開關（點擊切換）</div>
+        <div id="botRows" style="margin-top:6px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. 內容 GEO 就緒度與建議</h2>
+        <div id="checklistBox"></div>
+        <div id="suggestionsBox"></div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px;">
+      <div class="row" style="border:none;padding:0;">
+        <div>
+          <h2 style="margin:0;">4. 手動 AI 網頁版抽樣紀錄（Before / After）</h2>
+          <div class="sub">證明改動有效、補足靜態檢查盲點、誠實說明 AI 波動；資料存於 localStorage</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="filterStatusSelect">
+            <option value="all">全部狀態</option>
+            <option value="cited">已引用</option>
+            <option value="not_cited">未引用</option>
+            <option value="hallucinated">幻覺／誤植</option>
+          </select>
+          <button type="button" id="resetLogsBtn">還原範例</button>
+        </div>
+      </div>
+
+      <form id="logForm" class="form-grid">
+        <select id="logEngine">
+          <option value="ChatGPT Web">ChatGPT Web</option>
+          <option value="Perplexity">Perplexity</option>
+          <option value="Gemini Web">Gemini Web</option>
+        </select>
+        <select id="logStage">
+          <option value="Before">Before</option>
+          <option value="After">After</option>
+        </select>
+        <select id="logStatus">
+          <option value="cited">已引用</option>
+          <option value="not_cited">未引用</option>
+          <option value="hallucinated">幻覺／誤植</option>
+        </select>
+        <input id="logPrompt" type="text" placeholder="輸入測試問題或觀察備註" required />
+        <button type="submit" class="active">+ 新增紀錄</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr><th>平台</th><th>階段</th><th>狀態</th><th>紀錄</th></tr>
+        </thead>
+        <tbody id="logsBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
     const PRESETS = [
       {
-        id: 'docs',
-        label: '健康技術部落格',
-        url: 'https://docs.example.com/geo/overview',
-        question: '這份文件如何說明 GEO 與傳統 SEO 的差異？',
-        gscScenario: 'indexed',
-        txtFiles: [
-          { name: 'robots.txt', status: 'ok', detail: '200 OK · 已宣告 Sitemap' },
-          { name: 'sitemap.xml', status: 'ok', detail: '200 OK · 128 個有效 URL' },
-          { name: 'llms.txt', status: 'ok', detail: '200 OK · 提供核心文件摘要' }
+        id: 'docs', label: '健康技術部落格', gsc: 'indexed',
+        files: [
+          { name: 'robots.txt', ok: true, note: '200 OK' },
+          { name: 'sitemap.xml', ok: true, note: '128 URLs' },
+          { name: 'llms.txt', ok: true, note: '已提供摘要' }
         ],
-        bots: { GPTBot: true, 'OAI-SearchBot': true, 'Google-Extended': true, PerplexityBot: true },
-        checklist: { summary: true, headings: true, schema: true, authorDate: true, citations: true, comparisonTable: true }
+        bots: { GPTBot: true, 'OAI-SearchBot': true, PerplexityBot: true },
+        checks: { summary: true, faq: true, source: true, table: true }
       },
       {
-        id: 'staging',
-        label: '被 robots 擋住的新手網站',
-        url: 'https://staging.example.com/pricing-draft',
-        question: '香港企業版方案的定價與支援範圍是什麼？',
-        gscScenario: 'blocked_noindex',
-        txtFiles: [
-          { name: 'robots.txt', status: 'warn', detail: '200 OK · Disallow: /' },
-          { name: 'sitemap.xml', status: 'error', detail: '404 Not Found · 未提交' },
-          { name: 'llms.txt', status: 'error', detail: '404 Not Found · 尚未建立' }
+        id: 'blocked', label: '被 robots 擋住的新手站', gsc: 'blocked_noindex',
+        files: [
+          { name: 'robots.txt', ok: false, note: 'Disallow: /' },
+          { name: 'sitemap.xml', ok: false, note: '404' },
+          { name: 'llms.txt', ok: false, note: '404' }
         ],
-        bots: { GPTBot: false, 'OAI-SearchBot': false, 'Google-Extended': false, PerplexityBot: false },
-        checklist: { summary: false, headings: true, schema: false, authorDate: false, citations: false, comparisonTable: false }
+        bots: { GPTBot: false, 'OAI-SearchBot': false, PerplexityBot: false },
+        checks: { summary: false, faq: true, source: false, table: false }
       },
       {
-        id: 'hk_guide',
-        label: 'Canonical 衝突範例',
-        url: 'https://guide.hk-enterprise.example/ai-compliance',
-        question: '香港企業導入生成式 AI 時，資料治理有哪些重點？',
-        gscScenario: 'canonical_conflict',
-        txtFiles: [
-          { name: 'robots.txt', status: 'ok', detail: '200 OK · 允許主要索引器' },
-          { name: 'sitemap.xml', status: 'ok', detail: '200 OK · 42 個 URL' },
-          { name: 'llms.txt', status: 'warn', detail: '未找到 · 建議補充精簡索引' }
+        id: 'conflict', label: 'Canonical 衝突範例', gsc: 'canonical_conflict',
+        files: [
+          { name: 'robots.txt', ok: true, note: '200 OK' },
+          { name: 'sitemap.xml', ok: true, note: '42 URLs' },
+          { name: 'llms.txt', ok: false, note: '未建立' }
         ],
-        bots: { GPTBot: true, 'OAI-SearchBot': true, 'Google-Extended': false, PerplexityBot: true },
-        checklist: { summary: true, headings: true, schema: false, authorDate: true, citations: false, comparisonTable: false }
+        bots: { GPTBot: true, 'OAI-SearchBot': true, PerplexityBot: false },
+        checks: { summary: true, faq: false, source: true, table: false }
       }
     ];
 
-    const GSC_SCENARIOS = {
-      indexed: {
-        status: '已建立索引（正常）',
-        badgeClass: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300',
-        score: 30,
-        lastCrawl: '2026-12-20 08:15 HKT',
-        canonical: '自我參照（一致）',
-        userAgent: 'Googlebot Smartphone',
-        issues: '無重大問題；可正常進入檢索與摘要候選池。'
-      },
-      crawled_not_indexed: {
-        status: '已檢索但目前尚未建立索引',
-        badgeClass: 'border-amber-400/30 bg-amber-500/15 text-amber-300',
-        score: 16,
-        lastCrawl: '2026-12-18 19:40 HKT',
-        canonical: '與同類指南頁存在相似度重疊',
-        userAgent: 'Googlebot Smartphone',
-        issues: '建議補充差異化數據、強化內部連結與 FAQ 結構。'
-      },
-      canonical_conflict: {
-        status: 'Canonical 衝突警告',
-        badgeClass: 'border-amber-400/30 bg-amber-500/15 text-amber-300',
-        score: 12,
-        lastCrawl: '2026-12-19 14:10 HKT',
-        canonical: '使用者宣告與 Google 選擇不一致',
-        userAgent: 'Googlebot Smartphone',
-        issues: '請確認是否誤將多個相似頁面指向錯誤的標準網址。'
-      },
-      blocked_noindex: {
-        status: 'robots.txt 封鎖 / noindex',
-        badgeClass: 'border-rose-400/30 bg-rose-500/15 text-rose-300',
-        score: 4,
-        lastCrawl: '尚未成功抓取',
-        canonical: '未確認',
-        userAgent: 'Blocked by robots / meta',
-        issues: '偵測到抓取阻擋或 noindex 標記，搜尋與 AI 皆難引用。'
-      }
+    const GSC_META = {
+      indexed: { label: '已建立索引', score: 30, info: '最近抓取：2026-12-20 · Canonical 一致' },
+      crawled_not_indexed: { label: '已檢索但未建立索引', score: 16, info: '建議強化差異化內容與內部連結' },
+      canonical_conflict: { label: 'Canonical 衝突警告', score: 12, info: '請檢查標準網址是否指向錯誤頁面' },
+      blocked_noindex: { label: 'robots.txt 封鎖 / noindex', score: 4, info: '目前難以被檢索與引用' }
     };
 
-    const CHECKLIST_ITEMS = [
-      { key: 'summary', label: '首屏 40–80 字一句話定義／結論', weight: 8, tip: '在首段補上直接回答問題的摘要。' },
-      { key: 'headings', label: '清楚的 H2 / H3 問題式層級', weight: 6, tip: '將常見問題拆成獨立 H2/H3 標題。' },
-      { key: 'schema', label: 'FAQ 問答區塊與 Schema 標記', weight: 6, tip: '加入 FAQ 段落與結構化資料。' },
-      { key: 'authorDate', label: '作者資訊與最後更新日期', weight: 5, tip: '標明維護者與最近審閱時間。' },
-      { key: 'citations', label: '數據來源／出處引用', weight: 5, tip: '附上可查證的統計或官方文件出處。' },
-      { key: 'comparisonTable', label: '規格表或對比清單', weight: 5, tip: '用表格或條列整理差異，利於模型抽取。' }
+    const CHECKS = [
+      { key: 'summary', label: '首屏 40–80 字一句話定義', weight: 10, tip: '在首段補上直接結論。' },
+      { key: 'faq', label: 'FAQ / H2-H3 問答結構', weight: 9, tip: '拆成獨立問答段落。' },
+      { key: 'source', label: '作者、日期與出處', weight: 8, tip: '標註更新時間與來源。' },
+      { key: 'table', label: '規格表或對比清單', weight: 8, tip: '用表格整理重點。' }
     ];
 
     const DEFAULT_LOGS = [
-      { id: 'log-1', engine: 'Perplexity', stage: 'Before', status: 'not_cited', prompt: '【同一問題】修改前缺少一句話定義與 FAQ，僅引用第三方部落格。' },
-      { id: 'log-2', engine: 'Perplexity', stage: 'After', status: 'cited', prompt: '【同一問題】補上首屏 60 字定義與 FAQ Schema 後，成功引用本站連結。' },
-      { id: 'log-3', engine: 'Gemini Web', stage: 'Before', status: 'hallucinated', prompt: '舊版定價頁未標註更新日期與規格表，回答誤植為舊方案價格。' }
+      { engine: 'Perplexity', stage: 'Before', status: 'not_cited', prompt: '缺少一句話定義，未引用本站。' },
+      { engine: 'ChatGPT Web', stage: 'After', status: 'cited', prompt: '補上 FAQ 與摘要後，成功帶出連結。' }
     ];
 
-    const STORAGE_KEY = 'geo_audit_mvp_logs_v1';
-    const state = {
-      activePresetId: 'docs',
-      url: PRESETS[0].url,
-      question: PRESETS[0].question,
-      gscScenario: PRESETS[0].gscScenario,
-      txtFiles: structuredClone(PRESETS[0].txtFiles),
+    const STORAGE_KEY = 'geo_audit_mvp_logs_v2';
+    let state = {
+      presetId: 'docs',
+      gsc: 'indexed',
+      files: JSON.parse(JSON.stringify(PRESETS[0].files)),
       bots: { ...PRESETS[0].bots },
-      checklist: { ...PRESETS[0].checklist },
-      filterStatus: 'all',
+      checks: { ...PRESETS[0].checks },
+      filter: 'all',
       logs: loadLogs()
     };
 
     function loadLogs() {
       try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        return Array.isArray(parsed) ? parsed : [...DEFAULT_LOGS];
-      } catch {
-        return [...DEFAULT_LOGS];
-      }
+        const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        return Array.isArray(d) ? d : [...DEFAULT_LOGS];
+      } catch { return [...DEFAULT_LOGS]; }
     }
     function saveLogs() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.logs)); } catch {}
     }
 
-    function setText(id, val) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val;
-    }
-
-    function computeScores() {
-      const gsc = GSC_SCENARIOS[state.gscScenario] || GSC_SCENARIOS.indexed;
-      const botKeys = Object.keys(state.bots);
-      const allowedBots = botKeys.filter((k) => state.bots[k]).length;
-      const filePoints = state.txtFiles.reduce((acc, f) => acc + (f.status === 'ok' ? 5 : f.status === 'warn' ? 2 : 0), 0);
-      const crawlScore = Math.min(35, Math.round(filePoints + (botKeys.length ? allowedBots / botKeys.length : 0) * 20));
-      const contentScore = CHECKLIST_ITEMS.reduce((acc, item) => acc + (state.checklist[item.key] ? item.weight : 0), 0);
-      return { total: Math.min(100, gsc.score + crawlScore + contentScore), gscScore, crawlScore, contentScore, allowedBots, botTotal: botKeys.length };
-    }
-
-    function renderChecklistAndSuggestions() {
-      const listEl = document.getElementById('contentChecklist');
-      if (listEl) {
-        listEl.innerHTML = CHECKLIST_ITEMS.map((item) => `
-          <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-2.5">
-            <input type="checkbox" data-check="${item.key}" ${state.checklist[item.key] ? 'checked' : ''} class="mt-0.5 h-4 w-4 accent-violet-500" />
-            <div class="flex-1">
-              <div class="font-medium text-zinc-100">${item.label}</div>
-              <div class="text-[11px] text-violet-300/80">權重 +${item.weight} 分</div>
-            </div>
-          </label>
-        `).join('');
-        listEl.querySelectorAll('[data-check]').forEach((input) => {
-          input.addEventListener('change', () => {
-            state.checklist[input.dataset.check] = input.checked;
-            renderAll();
-          });
-        });
-      }
-
-      const suggestions = [];
-      if (Object.values(state.bots).some((v) => !v)) {
-        suggestions.push({ prio: 'P0', text: '部分 AI 爬蟲尚未放行，建議先檢視 robots.txt 權限。' });
-      }
-      CHECKLIST_ITEMS.forEach((item) => {
-        if (!state.checklist[item.key]) suggestions.push({ prio: 'P1', text: `${item.label}：${item.tip}` });
+    function render() {
+      const bar = document.getElementById('presetBar');
+      bar.innerHTML = PRESETS.map(p =>
+        `<button type="button" class="${p.id === state.presetId ? 'active' : ''}" data-p="${p.id}">${p.label}</button>`
+      ).join('');
+      bar.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+        const p = PRESETS.find(x => x.id === b.dataset.p);
+        state.presetId = p.id;
+        state.gsc = p.gsc;
+        state.files = JSON.parse(JSON.stringify(p.files));
+        state.bots = { ...p.bots };
+        state.checks = { ...p.checks };
+        document.getElementById('gscScenarioSelect').value = p.gsc;
+        render();
       });
-      setText('suggestionCountBadge', suggestions.length ? `${suggestions.length} 項建議` : '已達標');
-      const sugEl = document.getElementById('autoSuggestionsList');
-      if (sugEl) {
-        sugEl.innerHTML = suggestions.length
-          ? suggestions.map((s) => `<div class="rounded-xl border border-violet-500/20 bg-[#161624] px-3 py-2 text-zinc-200"><span class="mr-1.5 rounded bg-violet-500/25 px-1.5 py-0.5 text-[10px] font-bold text-violet-200">${s.prio}</span>${s.text}</div>`).join('')
-          : '<div class="rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-3 py-2 text-emerald-200">內容 GEO 檢查項目已滿分。</div>';
-      }
+
+      const g = GSC_META[state.gsc];
+      document.getElementById('gscDetails').innerHTML = `<div>狀態：<strong>${g.label}</strong></div><div>${g.info}</div>`;
+
+      const fileRows = document.getElementById('fileRows');
+      fileRows.innerHTML = state.files.map((f, i) =>
+        `<div class="row"><span><strong>${f.name}</strong> · ${f.note}</span><button type="button" data-f="${i}">${f.ok ? 'OK' : '缺/擋'}</button></div>`
+      ).join('');
+      fileRows.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+        const f = state.files[Number(b.dataset.f)];
+        f.ok = !f.ok;
+        f.note = f.ok ? '200 OK' : '需檢查';
+        render();
+      });
+
+      const botRows = document.getElementById('botRows');
+      botRows.innerHTML = Object.entries(state.bots).map(([k, v]) =>
+        `<div class="row"><span>${k}</span><button type="button" data-b="${k}">${v ? '允許' : '封鎖'}</button></div>`
+      ).join('');
+      botRows.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+        const k = b.dataset.b;
+        state.bots[k] = !state.bots[k];
+        render();
+      });
+
+      const checklistBox = document.getElementById('checklistBox');
+      const tips = [];
+      if (Object.values(state.bots).some(v => !v)) tips.push({ prio: 'P0', msg: '先放行 AI 爬蟲，再調整內容。' });
+      checklistBox.innerHTML = CHECKS.map(c => {
+        const on = Boolean(state.checks[c.key]);
+        if (!on) tips.push({ prio: 'P1', msg: `${c.label}：${c.tip}` });
+        return `<label class="chk"><input type="checkbox" data-c="${c.key}" ${on ? 'checked' : ''} /><span>${c.label} (+${c.weight})</span></label>`;
+      }).join('');
+      checklistBox.querySelectorAll('[data-c]').forEach(inp => inp.onchange = () => {
+        state.checks[inp.dataset.c] = inp.checked;
+        render();
+      });
+
+      document.getElementById('suggestionsBox').innerHTML = tips.length
+        ? tips.map(t => `<div class="rec"><span class="tag ${t.prio}">${t.prio}</span>${t.msg}</div>`).join('')
+        : `<div class="rec"><span class="tag OK">達標</span>目前檢查項目已滿分。</div>`;
+
+      const fileScore = (state.files.filter(f => f.ok).length / state.files.length) * 15;
+      const botKeys = Object.keys(state.bots);
+      const botScore = (botKeys.filter(k => state.bots[k]).length / botKeys.length) * 20;
+      const checkScore = CHECKS.reduce((s, c) => s + (state.checks[c.key] ? c.weight : 0), 0);
+      const total = Math.min(100, Math.round(g.score + fileScore + botScore + checkScore));
+      document.getElementById('scoreValue').textContent = total + ' / 100';
+
+      const statusLabel = { cited: '已引用', not_cited: '未引用', hallucinated: '幻覺／誤植' };
+      const rows = state.filter === 'all' ? state.logs : state.logs.filter(l => l.status === state.filter);
+      document.getElementById('logsBody').innerHTML = rows.map(l =>
+        `<tr><td>${l.engine}</td><td>${l.stage}</td><td>${statusLabel[l.status] || l.status}</td><td>${l.prompt}</td></tr>`
+      ).join('') || '<tr><td colspan="4">無符合紀錄</td></tr>';
     }
 
-    function renderLogs() {
-      const statusMap = {
-        cited: { label: '已引用', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-        not_cited: { label: '未引用', cls: 'bg-zinc-700/40 text-zinc-300 border-zinc-600' },
-        hallucinated: { label: '幻覺／誤植', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
-      };
-      const filtered = state.filterStatus === 'all' ? state.logs : state.logs.filter((l) => l.status === state.filterStatus);
-      const logsEl = document.getElementById('logsList');
-      if (logsEl) {
-        logsEl.innerHTML = filtered.map((l) => {
-          const st = statusMap[l.status] || statusMap.not_cited;
-          return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-500/15 bg-[#0d0d16] px-4 py-3 text-xs">
-            <div class="space-y-1"><div class="flex items-center gap-2"><span class="font-semibold text-violet-200">${l.engine}</span><span class="rounded bg-violet-500/20 px-2 py-0.5 text-[10px] text-violet-200">${l.stage}</span><span class="rounded border px-2 py-0.5 text-[10px] ${st.cls}">${st.label}</span></div><p class="text-zinc-300">${l.prompt}</p></div>
-          </div>`;
-        }).join('') || '<p class="text-xs text-zinc-400">目前沒有符合篩選條件的紀錄。</p>';
-      }
-      const beforeCited = state.logs.filter((l) => l.stage === 'Before' && l.status === 'cited').length;
-      const afterCited = state.logs.filter((l) => l.stage === 'After' && l.status === 'cited').length;
-      const summaryEl = document.getElementById('beforeAfterSummary');
-      if (summaryEl) {
-        summaryEl.innerHTML = `
-          <div class="rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-3 text-xs"><div class="text-zinc-400">Before 已引用</div><div class="mt-1 text-lg font-bold text-white">${beforeCited} 筆</div></div>
-          <div class="rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-3 text-xs"><div class="text-zinc-400">After 已引用</div><div class="mt-1 text-lg font-bold text-violet-300">${afterCited} 筆</div></div>
-        `;
-      }
-    }
-
-    function renderAll() {
-      const s = computeScores();
-      const gsc = GSC_SCENARIOS[state.gscScenario] || GSC_SCENARIOS.indexed;
-      setText('scoreValue', s.total);
-      setText('subScoreGsc', `${s.gscScore}/30`);
-      setText('subScoreCrawl', `${s.crawlScore}/35`);
-      setText('subScoreContent', `${s.contentScore}/35`);
-      setText('kpiIndexStatus', gsc.status);
-      setText('kpiBotRate', `${s.allowedBots} / ${s.botTotal} 放行`);
-      const gscDetails = document.getElementById('gscDetails');
-      if (gscDetails) {
-        gscDetails.innerHTML = `<div class="rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-3 space-y-1"><div>狀態：<span class="font-semibold text-white">${gsc.status}</span></div><div>最近抓取：${gsc.lastCrawl}</div><div>Canonical：${gsc.canonical}</div><div class="text-violet-200">${gsc.issues}</div></div>`;
-      }
-      renderChecklistAndSuggestions();
-      renderLogs();
-    }
-
-    document.getElementById('gscScenarioSelect')?.addEventListener('change', (e) => { state.gscScenario = e.target.value; renderAll(); });
-    document.getElementById('filterStatusSelect')?.addEventListener('change', (e) => { state.filterStatus = e.target.value; renderLogs(); });
-    document.getElementById('resetLogsBtn')?.addEventListener('click', () => { state.logs = [...DEFAULT_LOGS]; saveLogs(); renderLogs(); });
-    document.getElementById('logForm')?.addEventListener('submit', (e) => {
+    document.getElementById('gscScenarioSelect').onchange = e => { state.gsc = e.target.value; render(); };
+    document.getElementById('filterStatusSelect').onchange = e => { state.filter = e.target.value; render(); };
+    document.getElementById('resetLogsBtn').onclick = () => { state.logs = [...DEFAULT_LOGS]; saveLogs(); render(); };
+    document.getElementById('logForm').onsubmit = e => {
       e.preventDefault();
       const prompt = document.getElementById('logPrompt').value.trim();
       if (!prompt) return;
       state.logs.unshift({
-        id: 'log-' + Date.now(),
         engine: document.getElementById('logEngine').value,
         stage: document.getElementById('logStage').value,
         status: document.getElementById('logStatus').value,
@@ -234,10 +313,9 @@
       });
       document.getElementById('logPrompt').value = '';
       saveLogs();
-      renderLogs();
-    });
-    document.getElementById('closeInterviewBtn')?.addEventListener('click', () => document.getElementById('interviewDrawer')?.classList.add('hidden'));
-    document.getElementById('drawerBackdrop')?.addEventListener('click', () => document.getElementById('interviewDrawer')?.classList.add('hidden'));
-
-    renderAll();
+      render();
+    };
+    render();
   </script>
+</body>
+</html>
