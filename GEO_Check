@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEO Audit MVP Demo</title>
+  <style>
+    :root {
+      --bg: #09070f;
+      --panel: #141022;
+      --panel-2: #1c1630;
+      --border: #332657;
+      --text: #f3efff;
+      --muted: #a699c9;
+      --purple: #9d5cff;
+      --purple-soft: rgba(157, 92, 255, 0.16);
+      --p0: #ff5c8a;
+      --p1: #ffb84d;
+      --p2: #7ce8c8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, rgba(138, 63, 252, 0.22), transparent 45%), var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
+      align-items: center; margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 24px; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .score-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 20px; text-align: right;
+    }
+    .score { font-size: 32px; font-weight: 700; color: #c79bff; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 14px; cursor: pointer; font-size: 14px;
+    }
+    button.active, button:hover { border-color: var(--purple); background: var(--purple-soft); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 17px; }
+    .note {
+      font-size: 13px; color: #d8c8ff; background: var(--purple-soft);
+      border-left: 3px solid var(--purple); padding: 10px 12px; border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px;
+    }
+    .chk-list label {
+      display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; cursor: pointer;
+    }
+    .rec {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      margin-top: 10px; background: var(--panel-2); font-size: 13px;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; margin-right: 6px;
+    }
+    .P0 { background: rgba(255,92,138,.2); color: var(--p0); }
+    .P1 { background: rgba(255,184,77,.2); color: var(--p1); }
+    .P2 { background: rgba(124,232,200,.2); color: var(--p2); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>GEO Audit MVP（黑紫 Demo）</h1>
+        <div class="sub">免後端前端原型：GSC 邊界提示、檔案/爬蟲開關、GEO 建議引擎與前後對比</div>
+      </div>
+      <div class="score-box">
+        <div class="sub" style="margin:0">MVP 自訂總分</div>
+        <div class="score" id="totalScore">--</div>
+      </div>
+    </div>
+
+    <div class="presets">
+      <button id="p-blocked" class="active" onclick="loadPreset('blocked')">情境 A：被 robots 擋住的新手站</button>
+      <button id="p-partial" onclick="loadPreset('partial')">情境 B：已收錄但內容 GEO 未滿分</button>
+      <button id="p-ready" onclick="loadPreset('ready')">情境 C：體檢與內容接近滿分</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. GSC 索引快檢</h2>
+        <div class="note">邊界說明：GSC 不會顯示 AI 網頁版試找 URL 的對話紀錄，只反映 Google 搜尋抓取與索引狀態。</div>
+        <div id="gscMeta" style="font-size:14px; line-height:1.8;"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. 檔案與 AI 爬蟲體檢</h2>
+        <div id="crawlerBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. 內容 GEO 就緒度與自動建議</h2>
+        <div class="chk-list" id="contentBox"></div>
+        <div id="recBox"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>4. 手動 AI 網頁版抽樣紀錄（Before / After）</h2>
+      <div class="sub">用途：證明改動有效、補足靜態檢查盲點、面試時誠實說明 AI 回答波動。</div>
+      <table>
+        <thead>
+          <tr><th>目標問題</th><th>Before（改前）</th><th>After（改後）</th></tr>
+        </thead>
+        <tbody id="sampleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const presets = {
+      blocked: {
+        gsc: "狀態：已檢索但尚未建立索引 ｜ 最近抓取：3 天前 ｜ 提示：canonical 需確認",
+        files: { "robots.txt 可讀": true, "sitemap.xml 有效": true, "llms.txt 存在": false, "放行 AI 爬蟲": false },
+        checks: [
+          ["首屏 40-80 字一句話定義", false, "P1", "在 H2 下方補一段直接回答核心定義的摘要。"],
+          ["FAQ / H2-H3 問答結構", false, "P1", "將常見問題拆成獨立 H3 與簡短答案。"],
+          ["作者、日期與數據出處", true, "P2", "補上可查證的統計來源與更新時間。"],
+          ["規格表或對比清單", false, "P2", "加入條列或表格方便模型抽取。"]
+        ],
+        samples: [
+          ["這頁主要解答什麼？", "未引用（僅泛談概念）", "已引用並列出重點"]
+        ]
+      },
+      partial: {
+        gsc: "狀態：已建立索引 ｜ 最近抓取：12 小時前 ｜ 提示：無嚴重錯誤",
+        files: { "robots.txt 可讀": true, "sitemap.xml 有效": true, "llms.txt 存在": true, "放行 AI 爬蟲": true },
+        checks: [
+          ["首屏 40-80 字一句話定義", false, "P1", "在首段補上明確結論，減少行銷開場白。"],
+          ["FAQ / H2-H3 問答結構", true, "P1", "將常見問題拆成獨立 H3 與簡短答案。"],
+          ["作者、日期與數據出處", false, "P2", "標註維護者與最近審閱日期。"],
+          ["規格表或對比清單", true, "P2", "加入條列或表格方便模型抽取。"]
+        ],
+        samples: [
+          ["MVP 怎麼避開硬爬？", "講錯（建議直接爬網頁版）", "引用正確（改用結構化檢查＋抽樣）"]
+        ]
+      },
+      ready: {
+        gsc: "狀態：已建立索引 ｜ 最近抓取：2 小時前 ｜ 提示：0 錯誤",
+        files: { "robots.txt 可讀": true, "sitemap.xml 有效": true, "llms.txt 存在": true, "放行 AI 爬蟲": true },
+        checks: [
+          ["首屏 40-80 字一句話定義", true, "P1", ""],
+          ["FAQ / H2-H3 問答結構", true, "P1", ""],
+          ["作者、日期與數據出處", true, "P2", ""],
+          ["規格表或對比清單", true, "P2", ""]
+        ],
+        samples: [
+          ["GSC 會看到 AI 試找紀錄嗎？", "未引用", "已引用並正確說明不會回寫 GSC"]
+        ]
+      }
+    };
+
+    let state = JSON.parse(JSON.stringify(presets.blocked));
+
+    function loadPreset(key) {
+      document.querySelectorAll(".presets button").forEach(b => b.classList.remove("active"));
+      document.getElementById("p-" + key).classList.add("active");
+      state = JSON.parse(JSON.stringify(presets[key]));
+      render();
+    }
+
+    function render() {
+      document.getElementById("gscMeta").textContent = state.gsc;
+
+      const crawlerBox = document.getElementById("crawlerBox");
+      crawlerBox.innerHTML = "";
+      Object.entries(state.files).forEach(([label, val]) => {
+        const row = document.createElement("div");
+        row.className = "toggle-row";
+        row.innerHTML = `<span>${label}</span><button>${val ? "開啟 (OK)" : "關閉"}</button>`;
+        row.querySelector("button").onclick = () => {
+          state.files[label] = !state.files[label];
+          render();
+        };
+        crawlerBox.appendChild(row);
+      });
+
+      const contentBox = document.getElementById("contentBox");
+      contentBox.innerHTML = "";
+      const recs = [];
+
+      if (!state.files["放行 AI 爬蟲"]) {
+        recs.push({ prio: "P0", text: "先解除 AI 爬蟲封鎖，否則內容再好也難被檢索。" });
+      }
+
+      state.checks.forEach((item, idx) => {
+        const [label, checked, prio, tip] = item;
+        const lbl = document.createElement("label");
+        lbl.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""} /> <span>${label}</span>`;
+        lbl.querySelector("input").onchange = (e) => {
+          state.checks[idx][1] = e.target.checked;
+          render();
+        };
+        contentBox.appendChild(lbl);
+        if (!checked && tip) recs.push({ prio, text: `${label}：${tip}` });
+      });
+
+      const recBox = document.getElementById("recBox");
+      if (recs.length === 0) {
+        recBox.innerHTML = `<div class="rec"><span class="badge P2">達標</span>目前檢查項目已滿分，可進入下一輪抽樣驗證。</div>`;
+      } else {
+        recBox.innerHTML = recs.map(r =>
+          `<div class="rec"><span class="badge ${r.prio}">${r.prio}</span>${r.text}</div>`
+        ).join("");
+      }
+
+      const fileScore = (Object.values(state.files).filter(Boolean).length / 4) * 50;
+      const contentScore = (state.checks.filter(c => c[1]).length / state.checks.length) * 50;
+      document.getElementById("totalScore").textContent = Math.round(fileScore + contentScore) + " / 100";
+
+      document.getElementById("sampleBody").innerHTML = state.samples
+        .map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td></tr>`)
+        .join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
