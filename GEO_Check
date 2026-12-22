@@ -1,240 +1,1030 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GEO Audit MVP Demo</title>
+  <title>GEO Audit MVP — 生成式引擎優化互動 Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#09090d',
+            panel: '#11111a',
+            card: '#161624',
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --bg: #09070f;
-      --panel: #141022;
-      --panel-2: #1c1630;
-      --border: #332657;
-      --text: #f3efff;
-      --muted: #a699c9;
-      --purple: #9d5cff;
-      --purple-soft: rgba(157, 92, 255, 0.16);
-      --p0: #ff5c8a;
-      --p1: #ffb84d;
-      --p2: #7ce8c8;
-    }
-    * { box-sizing: border-box; }
+    /* 自訂黑紫漸層背景與微光效果 */
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top right, rgba(138, 63, 252, 0.22), transparent 45%), var(--bg);
-      color: var(--text);
-      padding: 24px;
+      background-color: #09090b;
+      color: #f3f4f6;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(168, 85, 247, 0.2), transparent),
+        radial-gradient(circle at 85% 20%, rgba(126, 34, 206, 0.14), transparent),
+        radial-gradient(circle at 15% 80%, rgba(109, 40, 217, 0.12), transparent);
+      min-height: 100vh;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
-    .top {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
-      align-items: center; margin-bottom: 20px;
-    }
-    h1 { margin: 0; font-size: 24px; }
-    .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
-    .score-box {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 20px; text-align: right;
-    }
-    .score { font-size: 32px; font-weight: 700; color: #c79bff; }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 14px; cursor: pointer; font-size: 14px;
-    }
-    button.active, button:hover { border-color: var(--purple); background: var(--purple-soft); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px;
-    }
-    .card h2 { margin: 0 0 10px; font-size: 17px; }
-    .note {
-      font-size: 13px; color: #d8c8ff; background: var(--purple-soft);
-      border-left: 3px solid var(--purple); padding: 10px 12px; border-radius: 8px;
-      margin-bottom: 12px;
-    }
-    .toggle-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px;
-    }
-    .chk-list label {
-      display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; cursor: pointer;
-    }
-    .rec {
-      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
-      margin-top: 10px; background: var(--panel-2); font-size: 13px;
-    }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; margin-right: 6px;
-    }
-    .P0 { background: rgba(255,92,138,.2); color: var(--p0); }
-    .P1 { background: rgba(255,184,77,.2); color: var(--p1); }
-    .P2 { background: rgba(124,232,200,.2); color: var(--p2); }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>GEO Audit MVP（黑紫 Demo）</h1>
-        <div class="sub">免後端前端原型：GSC 邊界提示、檔案/爬蟲開關、GEO 建議引擎與前後對比</div>
-      </div>
-      <div class="score-box">
-        <div class="sub" style="margin:0">MVP 自訂總分</div>
-        <div class="score" id="totalScore">--</div>
-      </div>
-    </div>
 
-    <div class="presets">
-      <button id="p-blocked" class="active" onclick="loadPreset('blocked')">情境 A：被 robots 擋住的新手站</button>
-      <button id="p-partial" onclick="loadPreset('partial')">情境 B：已收錄但內容 GEO 未滿分</button>
-      <button id="p-ready" onclick="loadPreset('ready')">情境 C：體檢與內容接近滿分</button>
-    </div>
+    .glass-card {
+      background: linear-gradient(180deg, rgba(22, 19, 32, 0.92) 0%, rgba(15, 13, 21, 0.96) 100%);
+      border: 1px solid #2e2645;
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(12px);
+    }
 
-    <div class="grid">
-      <div class="card">
-        <h2>1. GSC 索引快檢</h2>
-        <div class="note">邊界說明：GSC 不會顯示 AI 網頁版試找 URL 的對話紀錄，只反映 Google 搜尋抓取與索引狀態。</div>
-        <div id="gscMeta" style="font-size:14px; line-height:1.8;"></div>
+    .glass-card:hover {
+      border-color: rgba(168, 85, 247, 0.45);
+    }
+/* ... existing code ... -->
+      <!-- (a) GSC URL 檢查卡 -->
+      <article class="glass-card flex flex-col rounded-3xl p-5">
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-violet-400">Module 01</span>
+            <h3 class="text-base font-bold text-white">GSC 網址檢查狀態</h3>
+          </div>
+          <span class="rounded-lg border border-violet-500/30 bg-violet-500/10 px-2 py-1 text-[11px] text-violet-200">Mock API</span>
+        </div>
+
+        <!-- 模擬情境切換 -->
+        <div class="mb-4">
+          <label for="gscScenarioSelect" class="mb-1.5 block text-xs text-zinc-400">切換模擬情境</label>
+          <select
+            id="gscScenarioSelect"
+            class="w-full rounded-xl border border-violet-500/30 bg-[#0d0d16] px-3 py-2 text-xs text-white outline-none focus:border-violet-400"
+          >
+            <option value="indexed">已建立索引（正常）</option>
+            <option value="crawled_not_indexed">已檢索但目前尚未建立索引</option>
+            <option value="canonical_conflict">Canonical 衝突警告</option>
+            <option value="blocked_noindex">robots.txt 封鎖 / noindex</option>
+          </select>
+        </div>
+
+        <div id="gscDetails" class="space-y-3 text-xs"></div>
+
+        <!-- 新增：GSC 與 AI 查詢邊界提示 -->
+        <div class="mt-4 rounded-2xl border border-purple-500/30 bg-purple-950/25 p-3 text-[11px] leading-relaxed text-zinc-300">
+          <div class="mb-1.5 flex items-center gap-1.5 font-semibold text-purple-200">
+            <svg class="h-3.5 w-3.5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+            邊界提示：GSC 不會顯示 AI 網頁版試找 URL 的紀錄
+          </div>
+          <ul class="space-y-1 text-zinc-300/90">
+            <li><span class="text-purple-300">• GSC：</span>只追蹤 Googlebot 與 Google 搜尋索引。</li>
+            <li><span class="text-purple-300">• AI 網頁版：</span>檢索發生在各家 AI 平台系統內，不會回寫 GSC。</li>
+            <li><span class="text-purple-300">• Server Log：</span>網站自己的 Access Log 才可能看到部分公開爬蟲請求。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- (c) 內容 GEO 就緒度清單 -->
+      <article class="glass-card flex flex-col rounded-3xl p-5">
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-fuchsia-400">Module 03</span>
+            <h3 class="text-base font-bold text-white">內容 GEO 就緒度</h3>
+          </div>
+          <span class="rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-1 text-[11px] text-fuchsia-200">Checklist + Rules</span>
+        </div>
+
+        <div id="contentChecklist" class="space-y-2 text-xs"></div>
+
+        <!-- 新增：未滿分自動建議區塊 -->
+        <div class="mt-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-violet-200">未滿分自動優化建議</span>
+            <span id="suggestionCountBadge" class="rounded-md bg-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-200"></span>
+          </div>
+          <div id="autoSuggestionsList" class="space-y-2 text-[11px] leading-relaxed"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. 手動 AI 網頁版抽樣紀錄區 -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white sm:text-lg">手動 AI 網頁版抽樣紀錄（前後對比 Before / After）</h2>
+          <p class="text-xs text-zinc-400">
+            在 ChatGPT / Perplexity / Gemini 網頁版實測後回來記錄，資料自動存於瀏覽器 <code class="text-violet-300">localStorage</code>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="filterStatusSelect"
+            class="rounded-xl border border-violet-500/30 bg-[#0d0d16] px-3 py-2 text-xs text-white outline-none focus:border-violet-400"
+          >
+            <option value="all">全部狀態</option>
+            <option value="cited">已引用（Cited）</option>
+            <option value="not_cited">未引用（Not Cited）</option>
+            <option value="hallucinated">幻覺／誤植（Hallucinated）</option>
+          </select>
+          <button
+            id="resetLogsBtn"
+            type="button"
+            class="rounded-xl border border-zinc-700 bg-zinc-900/80 px-3 py-2 text-xs text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+          >
+            還原範例紀錄
+          </button>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>2. 檔案與 AI 爬蟲體檢</h2>
-        <div id="crawlerBox"></div>
+      <!-- 新增：為什麼需要這區？三大用途說明列 -->
+      <div class="mb-5 grid gap-2.5 rounded-2xl border border-violet-500/25 bg-violet-950/20 p-3.5 text-xs md:grid-cols-3">
+        <div class="flex items-start gap-2">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-violet-500/20 text-[11px] font-bold text-violet-300">1</span>
+          <div>
+            <div class="font-semibold text-violet-100">證明改動真的有效</div>
+            <p class="text-[11px] text-zinc-400">用同一問題做 Before / After 留存，比口頭說明更有說服力。</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-purple-500/20 text-[11px] font-bold text-purple-300">2</span>
+          <div>
+            <div class="font-semibold text-purple-100">彌補靜態檢查盲點</div>
+            <p class="text-[11px] text-zinc-400">GSC 與 TXT 只能測能否抓取，抽樣才能觀察 AI 實際是否引用。</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-fuchsia-500/20 text-[11px] font-bold text-fuchsia-300">3</span>
+          <div>
+            <div class="font-semibold text-fuchsia-100">誠實說明波動與限制</div>
+            <p class="text-[11px] text-zinc-400">AI 回答會隨時間波動，MVP 不硬爬網頁版，改採透明抽樣。</p>
+          </div>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>3. 內容 GEO 就緒度與自動建議</h2>
-        <div class="chk-list" id="contentBox"></div>
-        <div id="recBox"></div>
-      </div>
-    </div>
+      <!-- 新增抽樣表單 -->
+      <form id="logForm" class="mb-5 grid gap-3 rounded-2xl border border-violet-500/20 bg-[#0d0d16]/80 p-4 md:grid-cols-12">
+        <div class="md:col-span-2">
+          <label for="logEngine" class="mb-1 block text-[11px] text-zinc-400">AI 平台</label>
+          <select id="logEngine" class="w-full rounded-xl border border-violet-500/25 bg-[#151522] px-3 py-2 text-xs text-white outline-none">
+            <option value="ChatGPT Web">ChatGPT Web</option>
+            <option value="Perplexity">Perplexity</option>
+            <option value="Gemini Web">Gemini Web</option>
+            <option value="Claude Web">Claude Web</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label for="logStage" class="mb-1 block text-[11px] text-zinc-400">優化階段</label>
+          <select id="logStage" class="w-full rounded-xl border border-violet-500/25 bg-[#151522] px-3 py-2 text-xs text-white outline-none">
+            <option value="Before">Before（優化前）</option>
+            <option value="After">After（優化後）</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label for="logStatus" class="mb-1 block text-[11px] text-zinc-400">引用結果</label>
+          <select id="logStatus" class="w-full rounded-xl border border-violet-500/25 bg-[#151522] px-3 py-2 text-xs text-white outline-none">
+            <option value="cited">已引用</option>
+            <option value="not_cited">未引用</option>
+            <option value="hallucinated">幻覺／誤植</option>
+          </select>
+        </div>
+        <div class="md:col-span-4">
+          <label for="logPrompt" class="mb-1 block text-[11px] text-zinc-400">測試 Prompt / 備註</label>
+          <input
+            id="logPrompt"
+            type="text"
+            required
+            placeholder="例如：加上 FAQ Schema 後，開始列出正確收費區間"
+            class="w-full rounded-xl border border-violet-500/25 bg-[#151522] px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-violet-400"
+          />
+        </div>
+        <div class="flex items-end md:col-span-2">
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-500"
+          >
+            + 新增紀錄
+          </button>
+        </div>
+      </form>
 
-    <div class="card" style="margin-top:16px;">
-      <h2>4. 手動 AI 網頁版抽樣紀錄（Before / After）</h2>
-      <div class="sub">用途：證明改動有效、補足靜態檢查盲點、面試時誠實說明 AI 回答波動。</div>
-      <table>
-        <thead>
-          <tr><th>目標問題</th><th>Before（改前）</th><th>After（改後）</th></tr>
-        </thead>
-        <tbody id="sampleBody"></tbody>
-      </table>
-    </div>
+      <!-- Before / After 簡要對照 -->
+      <div id="beforeAfterSummary" class="mb-4 grid gap-3 sm:grid-cols-2"></div>
+
+      <!-- 紀錄列表 -->
+      <div id="logsList" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- 面試講稿 Drawer -->
+  <div id="interviewDrawer" class="fixed inset-0 z-50 hidden">
+    <div id="drawerBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 flex h-full w-full max-w-lg flex-col border-l border-violet-500/30 bg-[#11111a] p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-violet-500/20 pb-4">
+        <div>
+          <h3 class="text-lg font-bold text-white">面試講稿與常見追問</h3>
+          <p class="text-xs text-zinc-400">按著這個畫面講，3 分鐘內說清楚 GEO 思路</p>
+        </div>
+        <button id="closeInterviewBtn" type="button" class="rounded-xl border border-zinc-700 p-2 text-zinc-300 hover:bg-zinc-800 hover:text-white">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-5 flex-1 space-y-4 overflow-y-auto pr-1 text-xs leading-relaxed text-zinc-200">
+        <div class="rounded-2xl border border-violet-500/25 bg-violet-950/30 p-4">
+          <h4 class="mb-1.5 font-bold text-violet-300">1. 30 秒開場白</h4>
+          <p>
+            「我做這個 GEO Audit MVP 是為了把抽象的生成式引擎優化變成可檢查的流程。它先確認 GSC 索引與 robots/sitemap/llms.txt 權限，再看內容是否具備可引用結構，最後用人工抽樣做前後對比。」
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-violet-500/20 bg-[#161624] p-4">
+          <h4 class="mb-1.5 font-bold text-purple-300">2. 為什麼不直接爬 AI 網頁版？</h4>
+          <p>
+            「AI 網頁版有登入牆、反爬蟲、動態渲染與地區波動，硬爬維護成本高且合規風險大。MVP 階段刻意把風險寫明，改用可控訊號＋手動抽樣，正式版再評估官方 API 或固定排程。」
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-violet-500/20 bg-[#161624] p-4">
+          <h4 class="mb-1.5 font-bold text-fuchsia-300">3. GEO 跟傳統 SEO 的關係？</h4>
+          <p>
+            「GEO 不是取代 SEO。如果 GSC 沒被收錄或 canonical 混亂，AI 檢索層就很難拿到正確來源；GEO 是在可索引基礎上，進一步優化 AI 爬蟲白名單、摘要清晰度與引用可信度。」
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-violet-500/20 bg-[#161624] p-4">
+          <h4 class="mb-1.5 font-bold text-violet-300">4. 現場互動示範建議</h4>
+          <p>
+            「先點『測試環境（被封鎖）』看分數掉下來，再切換到『爬蟲與 TXT 體檢』把 GPTBot、OAI-SearchBot 放行，讓面試官直接看到分數與放行率即時變化。」
+          </p>
+        </div>
+      </div>
+    </aside>
   </div>
 
+  <!-- 輕量提示 Toast（不使用 alert） -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl border border-violet-400/40 bg-[#1b1430] px-4 py-2.5 text-xs font-medium text-violet-100 opacity-0 shadow-xl transition-all duration-300"></div>
+
   <script>
-    const presets = {
-      blocked: {
-        gsc: "狀態：已檢索但尚未建立索引 ｜ 最近抓取：3 天前 ｜ 提示：canonical 需確認",
-        files: { "robots.txt 可讀": true, "sitemap.xml 有效": true, "llms.txt 存在": false, "放行 AI 爬蟲": false },
-        checks: [
-          ["首屏 40-80 字一句話定義", false, "P1", "在 H2 下方補一段直接回答核心定義的摘要。"],
-          ["FAQ / H2-H3 問答結構", false, "P1", "將常見問題拆成獨立 H3 與簡短答案。"],
-          ["作者、日期與數據出處", true, "P2", "補上可查證的統計來源與更新時間。"],
-          ["規格表或對比清單", false, "P2", "加入條列或表格方便模型抽取。"]
+    // ===========================
+    // 預設範例資料（Presets）
+    // ===========================
+    const PRESETS = [
+      {
+        id: 'docs',
+        label: '健康技術部落格',
+        url: 'https://docs.example.com/geo/overview',
+        question: '這份文件如何說明 GEO 與傳統 SEO 的差異？',
+        gscScenario: 'indexed',
+        txtFiles: [
+          { name: 'robots.txt', status: 'ok', detail: '200 OK · 已宣告 Sitemap' },
+          { name: 'sitemap.xml', status: 'ok', detail: '200 OK · 128 個有效 URL' },
+          { name: 'llms.txt', status: 'ok', detail: '200 OK · 提供核心文件摘要' }
         ],
-        samples: [
-          ["這頁主要解答什麼？", "未引用（僅泛談概念）", "已引用並列出重點"]
-        ]
+        bots: {
+          GPTBot: true,
+          'OAI-SearchBot': true,
+          'Google-Extended': true,
+          PerplexityBot: true
+        },
+        checklist: {
+          summary: true,
+          headings: true,
+          schema: true,
+          authorDate: true,
+          citations: true,
+          comparisonTable: true
+        }
       },
-      partial: {
-        gsc: "狀態：已建立索引 ｜ 最近抓取：12 小時前 ｜ 提示：無嚴重錯誤",
-        files: { "robots.txt 可讀": true, "sitemap.xml 有效": true, "llms.txt 存在": true, "放行 AI 爬蟲": true },
-        checks: [
-          ["首屏 40-80 字一句話定義", false, "P1", "在首段補上明確結論，減少行銷開場白。"],
-          ["FAQ / H2-H3 問答結構", true, "P1", "將常見問題拆成獨立 H3 與簡短答案。"],
-          ["作者、日期與數據出處", false, "P2", "標註維護者與最近審閱日期。"],
-          ["規格表或對比清單", true, "P2", "加入條列或表格方便模型抽取。"]
+      {
+        id: 'staging',
+        label: '被 robots 擋住的新手網站',
+        url: 'https://staging.example.com/pricing-draft',
+        question: '香港企業版方案的定價與支援範圍是什麼？',
+        gscScenario: 'blocked_noindex',
+        txtFiles: [
+          { name: 'robots.txt', status: 'warn', detail: '200 OK · Disallow: /' },
+          { name: 'sitemap.xml', status: 'error', detail: '404 Not Found · 未提交' },
+          { name: 'llms.txt', status: 'error', detail: '404 Not Found · 尚未建立' }
         ],
-        samples: [
-          ["MVP 怎麼避開硬爬？", "講錯（建議直接爬網頁版）", "引用正確（改用結構化檢查＋抽樣）"]
-        ]
+        bots: {
+          GPTBot: false,
+          'OAI-SearchBot': false,
+          'Google-Extended': false,
+          PerplexityBot: false
+        },
+        checklist: {
+          summary: false,
+          headings: true,
+          schema: false,
+          authorDate: false,
+          citations: false,
+          comparisonTable: false
+        }
       },
-      ready: {
-        gsc: "狀態：已建立索引 ｜ 最近抓取：2 小時前 ｜ 提示：0 錯誤",
-        files: { "robots.txt 可讀": true, "sitemap.xml 有效": true, "llms.txt 存在": true, "放行 AI 爬蟲": true },
-        checks: [
-          ["首屏 40-80 字一句話定義", true, "P1", ""],
-          ["FAQ / H2-H3 問答結構", true, "P1", ""],
-          ["作者、日期與數據出處", true, "P2", ""],
-          ["規格表或對比清單", true, "P2", ""]
+      {
+        id: 'hk_guide',
+        label: 'Canonical 衝突範例',
+        url: 'https://guide.hk-enterprise.example/ai-compliance',
+        question: '香港企業導入生成式 AI 時，資料治理有哪些重點？',
+        gscScenario: 'canonical_conflict',
+        txtFiles: [
+          { name: 'robots.txt', status: 'ok', detail: '200 OK · 允許主要索引器' },
+          { name: 'sitemap.xml', status: 'ok', detail: '200 OK · 42 個 URL' },
+          { name: 'llms.txt', status: 'warn', detail: '未找到 · 建議補充精簡索引' }
         ],
-        samples: [
-          ["GSC 會看到 AI 試找紀錄嗎？", "未引用", "已引用並正確說明不會回寫 GSC"]
-        ]
+        bots: {
+          GPTBot: true,
+          'OAI-SearchBot': true,
+          'Google-Extended': false,
+          PerplexityBot: true
+        },
+        checklist: {
+          summary: true,
+          headings: true,
+          schema: false,
+          authorDate: true,
+          citations: false,
+          comparisonTable: false
+        }
+      }
+    ];
+
+    const GSC_SCENARIOS = {
+      indexed: {
+        status: '已建立索引（正常）',
+        badgeClass: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300',
+        score: 30,
+        lastCrawl: '2026-12-20 08:15 HKT',
+        canonical: '自我參照（一致）',
+        userAgent: 'Googlebot Smartphone',
+        issues: '無重大問題；可正常進入檢索與摘要候選池。'
+      },
+      crawled_not_indexed: {
+        status: '已檢索但目前尚未建立索引',
+        badgeClass: 'border-amber-400/30 bg-amber-500/15 text-amber-300',
+        score: 16,
+        lastCrawl: '2026-12-18 19:40 HKT',
+        canonical: '與同類指南頁存在相似度重疊',
+        userAgent: 'Googlebot Smartphone',
+        issues: '建議補充差異化數據、強化內部連結與 FAQ 結構。'
+      },
+      canonical_conflict: {
+        status: 'Canonical 衝突警告',
+        badgeClass: 'border-amber-400/30 bg-amber-500/15 text-amber-300',
+        score: 12,
+        lastCrawl: '2026-12-19 14:10 HKT',
+        canonical: '使用者宣告與 Google 選擇不一致',
+        userAgent: 'Googlebot Smartphone',
+        issues: '請確認是否誤將多個相似頁面指向錯誤的標準網址。'
+      },
+      blocked_noindex: {
+        status: 'robots.txt 封鎖 / noindex',
+        badgeClass: 'border-rose-400/30 bg-rose-500/15 text-rose-300',
+        score: 4,
+        lastCrawl: '尚未成功抓取',
+        canonical: '未確認',
+        userAgent: 'Blocked by robots / meta',
+        issues: '偵測到抓取阻擋或 noindex 標記，搜尋與 AI 皆難引用。'
       }
     };
 
-    let state = JSON.parse(JSON.stringify(presets.blocked));
+    const CHECKLIST_ITEMS = [
+      { key: 'summary', label: '首屏 40–80 字一句話定義／結論', weight: 8 },
+      { key: 'headings', label: '清楚的 H2 / H3 問題式層級', weight: 6 },
+      { key: 'schema', label: 'FAQ 問答區塊與 Schema 標記', weight: 6 },
+      { key: 'authorDate', label: '作者資訊與最後更新日期', weight: 5 },
+      { key: 'citations', label: '數據來源／出處引用', weight: 5 },
+      { key: 'comparisonTable', label: '規格表或對比清單', weight: 5 }
+    ];
 
-    function loadPreset(key) {
-      document.querySelectorAll(".presets button").forEach(b => b.classList.remove("active"));
-      document.getElementById("p-" + key).classList.add("active");
-      state = JSON.parse(JSON.stringify(presets[key]));
-      render();
+    const DEFAULT_LOGS = [
+      {
+        id: 'log-1',
+        engine: 'Perplexity',
+        stage: 'Before',
+        status: 'not_cited',
+        prompt: '【同一問題】「GEO 與 SEO 差異？」修改前缺少一句話定義與 FAQ，僅引用第三方部落格。'
+      },
+      {
+        id: 'log-2',
+        engine: 'Perplexity',
+        stage: 'After',
+        status: 'cited',
+        prompt: '【同一問題】「GEO 與 SEO 差異？」補上首屏 60 字定義與 FAQ Schema 後，成功引用本站連結。'
+      },
+      {
+        id: 'log-3',
+        engine: 'Gemini Web',
+        stage: 'Before',
+        status: 'hallucinated',
+        prompt: '舊版定價頁未標註更新日期與規格表，回答誤植為舊方案價格。'
+      }
+    ];
+
+    const GSC_SCENARIOS = {
+      indexed: {
+        status: '已建立索引',
+        badgeClass: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300',
+        score: 30,
+        lastCrawl: '2026-12-20 08:15 HKT',
+        canonical: '自我參照（一致）',
+        userAgent: 'Googlebot Smartphone',
+        issues: '無重大問題；可正常進入檢索與摘要候選池。'
+      },
+      crawled_not_indexed: {
+        status: '已檢索但未建立索引',
+        badgeClass: 'border-amber-400/30 bg-amber-500/15 text-amber-300',
+        score: 16,
+        lastCrawl: '2026-12-18 19:40 HKT',
+        canonical: '與同類指南頁存在相似度重疊',
+        userAgent: 'Googlebot Smartphone',
+        issues: '建議補充差異化數據、強化內部連結與 FAQ 結構。'
+      },
+      blocked_noindex: {
+        status: '受封鎖 / noindex',
+        badgeClass: 'border-rose-400/30 bg-rose-500/15 text-rose-300',
+        score: 4,
+        lastCrawl: '尚未成功抓取',
+        canonical: '未確認',
+        userAgent: 'Blocked by robots / meta',
+        issues: '偵測到抓取阻擋或 noindex 標記，搜尋與 AI 皆難引用。'
+      }
+    };
+
+    const CHECKLIST_ITEMS = [
+      { key: 'headings', label: '清楚的 H1 / H2 / H3 問題式層級', weight: 9 },
+      { key: 'summary', label: '首段 2–3 句可直接引用的核心摘要', weight: 10 },
+      { key: 'schema', label: 'FAQ / Article / Organization Schema 標記', weight: 8 },
+      { key: 'citations', label: '明確數據來源、發布日期與作者/機構出處', weight: 8 }
+    ];
+
+    const DEFAULT_LOGS = [
+      {
+        id: 'log-1',
+        engine: 'Perplexity',
+        stage: 'Before',
+        status: 'not_cited',
+        prompt: '未加摘要與 Schema 前詢問 GEO 差異，僅引用第三方部落格。'
+      },
+      {
+        id: 'log-2',
+        engine: 'ChatGPT Web',
+        stage: 'After',
+        status: 'cited',
+        prompt: '補齊 llms.txt 與問答式 H2 後，成功帶出官方文件連結。'
+      },
+      {
+        id: 'log-3',
+        engine: 'Gemini Web',
+        stage: 'Before',
+        status: 'hallucinated',
+        prompt: '舊版定價頁未標註生效日期，回答誤植為舊方案。'
+      }
+    ];
+
+    const STORAGE_KEY = 'geo_audit_mvp_logs_v1';
+
+    // ===========================
+    // 應用程式狀態
+    // ===========================
+    const state = {
+      mockMode: true,
+      activePresetId: 'docs',
+      url: PRESETS[0].url,
+      question: PRESETS[0].question,
+      gscScenario: PRESETS[0].gscScenario,
+      txtFiles: JSON.parse(JSON.stringify(PRESETS[0].txtFiles)),
+      bots: { ...PRESETS[0].bots },
+      checklist: { ...PRESETS[0].checklist },
+      filterStatus: 'all',
+      logs: loadLogs()
+    };
+
+    function loadLogs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_LOGS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_LOGS];
+      } catch (err) {
+        console.warn('讀取 localStorage 失敗，改用預設紀錄：', err);
+        return [...DEFAULT_LOGS];
+      }
     }
 
-    function render() {
-      document.getElementById("gscMeta").textContent = state.gsc;
-
-      const crawlerBox = document.getElementById("crawlerBox");
-      crawlerBox.innerHTML = "";
-      Object.entries(state.files).forEach(([label, val]) => {
-        const row = document.createElement("div");
-        row.className = "toggle-row";
-        row.innerHTML = `<span>${label}</span><button>${val ? "開啟 (OK)" : "關閉"}</button>`;
-        row.querySelector("button").onclick = () => {
-          state.files[label] = !state.files[label];
-          render();
-        };
-        crawlerBox.appendChild(row);
-      });
-
-      const contentBox = document.getElementById("contentBox");
-      contentBox.innerHTML = "";
-      const recs = [];
-
-      if (!state.files["放行 AI 爬蟲"]) {
-        recs.push({ prio: "P0", text: "先解除 AI 爬蟲封鎖，否則內容再好也難被檢索。" });
+    function saveLogs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.logs));
+      } catch (err) {
+        console.warn('寫入 localStorage 失敗：', err);
       }
+    }
 
-      state.checks.forEach((item, idx) => {
-        const [label, checked, prio, tip] = item;
-        const lbl = document.createElement("label");
-        lbl.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""} /> <span>${label}</span>`;
-        lbl.querySelector("input").onchange = (e) => {
-          state.checks[idx][1] = e.target.checked;
-          render();
-        };
-        contentBox.appendChild(lbl);
-        if (!checked && tip) recs.push({ prio, text: `${label}：${tip}` });
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    // ===========================
+    // 渲染函式
+    // ===========================
+    function renderPresets() {
+      const container = document.getElementById('presetButtons');
+      container.innerHTML = PRESETS.map((p) => {
+        const active = p.id === state.activePresetId;
+        return `
+          <button
+            type="button"
+            data-preset="${p.id}"
+            class="rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+              active
+                ? 'border-violet-400 bg-violet-600/30 text-white'
+                : 'border-violet-500/20 bg-[#12121e] text-zinc-300 hover:border-violet-400/50 hover:text-white'
+            }"
+          >
+            ${p.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = PRESETS.find((x) => x.id === btn.dataset.preset);
+          if (!preset) return;
+          state.activePresetId = preset.id;
+          state.url = preset.url;
+          state.question = preset.question;
+          state.gscScenario = preset.gscScenario;
+          state.txtFiles = JSON.parse(JSON.stringify(preset.txtFiles));
+          state.bots = { ...preset.bots };
+          state.checklist = { ...preset.checklist };
+          syncInputs();
+          renderAll();
+          showToast(`已載入範例：${preset.label}`);
+        });
       });
+    }
 
-      const recBox = document.getElementById("recBox");
-      if (recs.length === 0) {
-        recBox.innerHTML = `<div class="rec"><span class="badge P2">達標</span>目前檢查項目已滿分，可進入下一輪抽樣驗證。</div>`;
+    function syncInputs() {
+      document.getElementById('urlInput').value = state.url;
+      document.getElementById('questionInput').value = state.question;
+      document.getElementById('gscScenarioSelect').value = state.gscScenario;
+    }
+
+    function computeScores() {
+      const gsc = GSC_SCENARIOS[state.gscScenario] || GSC_SCENARIOS.indexed;
+      const gscScore = gsc.score; // 滿分 30
+
+      const botKeys = Object.keys(state.bots);
+      const allowedBots = botKeys.filter((k) => state.bots[k]).length;
+      const botRatio = botKeys.length ? allowedBots / botKeys.length : 0;
+
+      const filePoints = state.txtFiles.reduce((acc, f) => {
+        if (f.status === 'ok') return acc + 5;
+        if (f.status === 'warn') return acc + 2;
+        return acc;
+      }, 0); // 滿分 15
+      const crawlScore = Math.round(filePoints + botRatio * 20); // 滿分 35
+
+      const contentScore = CHECKLIST_ITEMS.reduce((acc, item) => {
+        return acc + (state.checklist[item.key] ? item.weight : 0);
+      }, 0); // 滿分 35
+
+      const total = Math.min(100, gscScore + crawlScore + contentScore);
+      return { total, gscScore, crawlScore, contentScore, allowedBots, botTotal: botKeys.length };
+    }
+
+    function renderScoreAndKPIs() {
+      const { total, gscScore, crawlScore, contentScore, allowedBots, botTotal } = computeScores();
+      const gsc = GSC_SCENARIOS[state.gscScenario];
+
+      // 圓環進度
+      const circumference = 2 * Math.PI * 42;
+      const offset = circumference - (total / 100) * circumference;
+      const ring = document.getElementById('scoreRing');
+      ring.style.strokeDasharray = circumference;
+      ring.style.strokeDashoffset = offset;
+
+      document.getElementById('scoreValue').textContent = total;
+      document.getElementById('subScoreGsc').textContent = `${gscScore}/30`;
+      document.getElementById('subScoreCrawl').textContent = `${crawlScore}/35`;
+      document.getElementById('subScoreContent').textContent = `${contentScore}/35`;
+
+      document.getElementById('barGsc').style.width = `${(gscScore / 30) * 100}%`;
+      document.getElementById('barCrawl').style.width = `${(crawlScore / 35) * 100}%`;
+      document.getElementById('barContent').style.width = `${(contentScore / 35) * 100}%`;
+
+      const badge = document.getElementById('scoreBadge');
+      const summary = document.getElementById('scoreSummary');
+      if (total >= 80) {
+        badge.textContent = 'GEO 體質良好';
+        badge.className = 'rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300';
+        summary.textContent = '索引、爬蟲權限與內容結構皆具備不錯基礎，建議持續追蹤目標問題的抽樣引用率。';
+      } else if (total >= 50) {
+        badge.textContent = '有優化空間';
+        badge.className = 'rounded-xl border border-violet-400/35 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-200';
+        summary.textContent = '核心骨架可用，但仍有爬蟲白名單、檔案完整度或結構化標記可補強。';
       } else {
-        recBox.innerHTML = recs.map(r =>
-          `<div class="rec"><span class="badge ${r.prio}">${r.prio}</span>${r.text}</div>`
-        ).join("");
+        badge.textContent = '阻擋風險高';
+        badge.className = 'rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300';
+        summary.textContent = '目前存在索引受限或爬蟲封鎖訊號，建議先解除阻擋再談 GEO 內容擴充。';
       }
 
-      const fileScore = (Object.values(state.files).filter(Boolean).length / 4) * 50;
-      const contentScore = (state.checks.filter(c => c[1]).length / state.checks.length) * 50;
-      document.getElementById("totalScore").textContent = Math.round(fileScore + contentScore) + " / 100";
+      // KPI 卡片
+      document.getElementById('kpiIndexStatus').textContent = gsc.status;
+      document.getElementById('kpiCrawlTime').textContent = `最近抓取：${gsc.lastCrawl}`;
+      document.getElementById('kpiBotRate').textContent = `${allowedBots} / ${botTotal} 放行`;
 
-      document.getElementById("sampleBody").innerHTML = state.samples
-        .map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td></tr>`)
-        .join("");
+      const readyCount = CHECKLIST_ITEMS.filter((i) => state.checklist[i.key]).length;
+      document.getElementById('kpiContentReady').textContent = `${readyCount} / ${CHECKLIST_ITEMS.length} 項`;
+
+      const totalLogs = state.logs.length;
+      const citedLogs = state.logs.filter((l) => l.status === 'cited').length;
+      const citationRate = totalLogs ? Math.round((citedLogs / totalLogs) * 100) : 0;
+      document.getElementById('kpiCitationRate').textContent = `${citationRate}%`;
+      document.getElementById('kpiSamplingCount').textContent = `已引用 ${citedLogs} / 共 ${totalLogs} 筆抽樣`;
     }
 
-    render();
+    function renderGscCard() {
+      const gsc = GSC_SCENARIOS[state.gscScenario];
+      document.getElementById('gscDetails').innerHTML = `
+        <div class="flex items-center justify-between rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-3">
+          <span class="text-zinc-400">索引狀態</span>
+          <span class="rounded-full border px-2.5 py-0.5 font-semibold ${gsc.badgeClass}">${gsc.status}</span>
+        </div>
+        <div class="rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-3 space-y-1.5">
+          <div class="flex justify-between gap-2">
+            <span class="text-zinc-400">最近抓取</span>
+            <span class="text-zinc-200">${gsc.lastCrawl}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-zinc-400">Canonical</span>
+            <span class="text-zinc-200">${gsc.canonical}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-zinc-400">檢索代理</span>
+            <span class="text-violet-300">${gsc.userAgent}</span>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-violet-500/15 bg-violet-950/25 p-3 text-zinc-300">
+          <strong class="text-violet-200">問題提示：</strong>${gsc.issues}
+        </div>
+      `;
+    }
+
+    function renderCrawlCard() {
+      const fileBadge = (status) => {
+        if (status === 'ok') return '<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">可用</span>';
+        if (status === 'warn') return '<span class="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300">注意</span>';
+        return '<span class="rounded-md bg-rose-500/15 px-2 py-0.5 text-[11px] font-medium text-rose-300">缺失</span>';
+      };
+
+      document.getElementById('txtFilesList').innerHTML = state.txtFiles.map((file, idx) => `
+        <button
+          type="button"
+          data-file-idx="${idx}"
+          class="flex w-full items-center justify-between rounded-2xl border border-violet-500/15 bg-[#0d0d16] px-3 py-2.5 text-left transition hover:border-violet-400/40"
+          title="點擊切換檔案狀態模擬"
+        >
+          <div>
+            <div class="font-semibold text-white">${file.name}</div>
+            <div class="text-[11px] text-zinc-400">${file.detail}</div>
+          </div>
+          ${fileBadge(file.status)}
+        </button>
+      `).join('');
+
+      document.querySelectorAll('[data-file-idx]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.dataset.fileIdx);
+          const order = ['ok', 'warn', 'error'];
+          const current = state.txtFiles[idx].status;
+          const next = order[(order.indexOf(current) + 1) % order.length];
+          state.txtFiles[idx].status = next;
+          state.txtFiles[idx].detail =
+            next === 'ok'
+              ? '200 OK · 檔案可正常讀取（模擬）'
+              : next === 'warn'
+              ? '200 OK · 內容或規則需留意（模擬）'
+              : '404 / 阻擋 · 尚未提供（模擬）';
+          renderAll();
+        });
+      });
+
+      const botNames = Object.keys(state.bots);
+      document.getElementById('aiBotsList').innerHTML = botNames.map((name) => {
+        const allowed = state.bots[name];
+        return `
+          <button
+            type="button"
+            data-bot="${name}"
+            class="flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition ${
+              allowed
+                ? 'border-violet-400/45 bg-violet-600/20 text-violet-100'
+                : 'border-zinc-700/70 bg-zinc-900/70 text-zinc-400'
+            }"
+          >
+            <span class="truncate">${name}</span>
+            <span class="ml-1.5 rounded px-1.5 py-0.5 text-[10px] ${
+              allowed ? 'bg-violet-500/30 text-violet-200' : 'bg-zinc-800 text-zinc-400'
+            }">${allowed ? '允許' : '封鎖'}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-bot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.bot;
+          state.bots[name] = !state.bots[name];
+          renderAll();
+        });
+      });
+    }
+
+    function renderChecklist() {
+      document.getElementById('contentChecklist').innerHTML = CHECKLIST_ITEMS.map((item) => {
+        const checked = Boolean(state.checklist[item.key]);
+        return `
+          <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-2.5 transition hover:border-violet-400/40">
+            <input
+              type="checkbox"
+              data-check="${item.key}"
+              ${checked ? 'checked' : ''}
+              class="mt-0.5 h-4 w-4 accent-violet-500"
+            />
+            <div class="flex-1">
+              <div class="font-medium text-zinc-100">${item.label}</div>
+              <div class="text-[11px] text-violet-300/80">權重 +${item.weight} 分</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-check]').forEach((input) => {
+        input.addEventListener('change', () => {
+          state.checklist[input.dataset.check] = input.checked;
+          renderScoreAndKPIs();
+          renderAutoSuggestions();
+        });
+      });
+    }
+
+    function renderAutoSuggestions() {
+      const suggestions = [];
+      const blockedBots = Object.keys(state.bots).filter((k) => !state.bots[k]);
+      const gscProblem = state.gscScenario !== 'indexed';
+
+      // 4. 機器可讀性／索引卡關（最高優先 P0）
+      if (gscProblem || blockedBots.length > 0) {
+        suggestions.push({
+          priority: 'P0',
+          badgeClass: 'border-rose-400/40 bg-rose-500/20 text-rose-200',
+          title: '【機器可讀性／索引卡關（最高優先）】',
+          desc: '偵測到 GSC 未正常索引或 robots.txt 誤擋 AI 爬蟲。建議「先修收錄與抓取，再調文案」，投報率最高。',
+          example: gscProblem
+            ? '範例：解除 noindex 或修正 Canonical，並於 GSC 重新提交網址檢查。'
+            : `範例：在 robots.txt 放行 ${blockedBots.join('、')}。`
+        });
+      }
+
+      // 1. 可引用性不足（缺一句話答案）
+      if (!state.checklist.summary) {
+        suggestions.push({
+          priority: 'P1',
+          badgeClass: 'border-amber-400/40 bg-amber-500/20 text-amber-200',
+          title: '【可引用性不足（缺一句話答案）】',
+          desc: '建議在首屏或主要 H2 下方補一段 40–80 字的直接定義或結論，避免整頁只有行銷口號。',
+          example: '範例：「GEO（生成式引擎優化）是讓內容更容易被 AI 檢索、理解與引用的優化流程。」'
+        });
+      }
+
+      // 2. 結構與問答對齊度低
+      if (!state.checklist.headings || !state.checklist.schema) {
+        suggestions.push({
+          priority: 'P1',
+          badgeClass: 'border-purple-400/40 bg-purple-500/20 text-purple-200',
+          title: '【結構與問答對齊度低】',
+          desc: '建議拆出清楚的 H2/H3 問題式標題與 FAQ 區塊，並補上 FAQ/Article Schema 標記。',
+          example: '範例：將長段落改寫成「## GSC 會顯示 AI 查詢紀錄嗎？」並加上 JSON-LD。'
+        });
+      }
+
+      // 3. 可信度與出處訊號弱
+      if (!state.checklist.authorDate || !state.checklist.citations || !state.checklist.comparisonTable) {
+        suggestions.push({
+          priority: 'P2',
+          badgeClass: 'border-violet-400/40 bg-violet-500/20 text-violet-200',
+          title: '【可信度與出處訊號弱】',
+          desc: '建議補上作者、更新日期、數據來源與規格表／對比清單，讓 AI 更敢引用。',
+          example: '範例：頁首標註「最後更新：2026-12」並用表格列出方案差異與官方來源連結。'
+        });
+      }
+
+      const countBadge = document.getElementById('suggestionCountBadge');
+      const container = document.getElementById('autoSuggestionsList');
+
+      if (suggestions.length === 0) {
+        countBadge.textContent = '已達標';
+        countBadge.className = 'rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300';
+        container.innerHTML = `
+          <div class="rounded-2xl border border-emerald-400/30 bg-emerald-950/25 p-3 text-emerald-200">
+            <div class="font-semibold">🎉 恭喜！目前沒有待修正項目</div>
+            <p class="mt-0.5 text-emerald-200/80">GSC 索引、AI 爬蟲與內容 GEO 結構皆已就緒，可持續用下方抽樣區追蹤實際引用率。</p>
+          </div>
+        `;
+        return;
+      }
+
+      countBadge.textContent = `${suggestions.length} 項待優化`;
+      countBadge.className = 'rounded-md border border-violet-400/30 bg-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-200';
+      container.innerHTML = suggestions.map((s) => `
+        <div class="rounded-2xl border border-violet-500/20 bg-[#0d0d16] p-3">
+          <div class="mb-1 flex flex-wrap items-center gap-1.5">
+            <span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${s.badgeClass}">${s.priority}</span>
+            <span class="font-semibold text-white">${s.title}</span>
+          </div>
+          <p class="text-zinc-300">${s.desc}</p>
+          <p class="mt-1 rounded-lg bg-violet-950/35 px-2 py-1 text-[10px] text-violet-200/90">${s.example}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderLogs() {
+      const beforeLogs = state.logs.filter((l) => l.stage === 'Before');
+      const afterLogs = state.logs.filter((l) => l.stage === 'After');
+      const beforeCited = beforeLogs.filter((l) => l.status === 'cited').length;
+      const afterCited = afterLogs.filter((l) => l.status === 'cited').length;
+
+      document.getElementById('beforeAfterSummary').innerHTML = `
+        <div class="rounded-2xl border border-zinc-700/60 bg-[#0d0d16] p-3.5 text-xs">
+          <div class="text-zinc-400">Before（優化前）引用命中</div>
+          <div class="mt-1 text-lg font-bold text-zinc-200">${beforeCited} / ${beforeLogs.length} 筆</div>
+        </div>
+        <div class="rounded-2xl border border-violet-400/35 bg-violet-950/30 p-3.5 text-xs">
+          <div class="text-violet-300">After（優化後）引用命中</div>
+          <div class="mt-1 text-lg font-bold text-violet-100">${afterCited} / ${afterLogs.length} 筆</div>
+        </div>
+      `;
+
+      const filtered = state.logs.filter((l) => state.filterStatus === 'all' || l.status === state.filterStatus);
+      const statusMeta = {
+        cited: { label: '已引用', cls: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300' },
+        not_cited: { label: '未引用', cls: 'border-zinc-500/30 bg-zinc-700/30 text-zinc-300' },
+        hallucinated: { label: '幻覺／誤植', cls: 'border-rose-400/30 bg-rose-500/15 text-rose-300' }
+      };
+
+      const container = document.getElementById('logsList');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="rounded-2xl border border-dashed border-violet-500/25 p-6 text-center text-xs text-zinc-400">目前沒有符合篩選條件的抽樣紀錄。</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map((log) => {
+        const meta = statusMeta[log.status] || statusMeta.not_cited;
+        return `
+          <div class="flex flex-col justify-between gap-3 rounded-2xl border border-violet-500/15 bg-[#0d0d16] p-3.5 sm:flex-row sm:items-center">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="rounded-lg bg-violet-500/20 px-2 py-0.5 font-semibold text-violet-200">${log.engine}</span>
+                <span class="rounded-lg border border-purple-400/25 px-2 py-0.5 text-[11px] text-purple-200">${log.stage}</span>
+                <span class="rounded-lg border px-2 py-0.5 text-[11px] font-medium ${meta.cls}">${meta.label}</span>
+              </div>
+              <p class="text-xs text-zinc-200">${log.prompt}</p>
+            </div>
+            <button
+              type="button"
+              data-del-log="${log.id}"
+              class="self-end rounded-xl border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 transition hover:border-rose-500/50 hover:text-rose-300 sm:self-center"
+            >
+              刪除
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-del-log]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.logs = state.logs.filter((l) => l.id !== btn.dataset.delLog);
+          saveLogs();
+          renderLogs();
+          renderScoreAndKPIs();
+          showToast('已刪除抽樣紀錄');
+        });
+      });
+    }
+
+    function renderMockModeButton() {
+      const dot = document.getElementById('mockDot');
+      const label = document.getElementById('mockLabel');
+      if (state.mockMode) {
+        dot.className = 'h-2 w-2 rounded-full bg-violet-400';
+        label.textContent = 'Demo Mode：模擬資料開啟';
+      } else {
+        dot.className = 'h-2 w-2 rounded-full bg-fuchsia-400';
+        label.textContent = '純手動推演模式';
+      }
+    }
+
+    function renderAll() {
+      renderPresets();
+      renderMockModeButton();
+      renderScoreAndKPIs();
+      renderGscCard();
+      renderCrawlCard();
+      renderChecklist();
+      renderAutoSuggestions();
+      renderLogs();
+    }
+
+    // ===========================
+    // 事件綁定
+    // ===========================
+    document.getElementById('auditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.url = document.getElementById('urlInput').value.trim();
+      state.question = document.getElementById('questionInput').value.trim();
+      renderScoreAndKPIs();
+      showToast('已完成本機模擬體檢更新');
+    });
+
+    document.getElementById('gscScenarioSelect').addEventListener('change', (e) => {
+      state.gscScenario = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('toggleAllBotsBtn').addEventListener('click', () => {
+      const allAllowed = Object.values(state.bots).every(Boolean);
+      const next = !allAllowed;
+      Object.keys(state.bots).forEach((k) => {
+        state.bots[k] = next;
+      });
+      renderAll();
+      showToast(next ? '已放行所有 AI 爬蟲' : '已封鎖所有 AI 爬蟲');
+    });
+
+    document.getElementById('mockModeBtn').addEventListener('click', () => {
+      state.mockMode = !state.mockMode;
+      renderMockModeButton();
+      showToast(state.mockMode ? '已切換至模擬資料模式' : '已切換至純手動推演模式');
+    });
+
+    document.getElementById('logForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const promptInput = document.getElementById('logPrompt');
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      state.logs.unshift({
+        id: `log-${Date.now()}`,
+        engine: document.getElementById('logEngine').value,
+        stage: document.getElementById('logStage').value,
+        status: document.getElementById('logStatus').value,
+        prompt
+      });
+      saveLogs();
+      promptInput.value = '';
+      renderLogs();
+      renderScoreAndKPIs();
+      showToast('已新增抽樣紀錄');
+    });
+
+    document.getElementById('filterStatusSelect').addEventListener('change', (e) => {
+      state.filterStatus = e.target.value;
+      renderLogs();
+    });
+
+    document.getElementById('resetLogsBtn').addEventListener('click', () => {
+      state.logs = [...DEFAULT_LOGS];
+      saveLogs();
+      renderLogs();
+      renderScoreAndKPIs();
+      showToast('已還原預設抽樣紀錄');
+    });
+
+    // 面試講稿 Drawer 開關
+    const drawer = document.getElementById('interviewDrawer');
+    document.getElementById('openInterviewBtn').addEventListener('click', () => drawer.classList.remove('hidden'));
+    document.getElementById('closeInterviewBtn').addEventListener('click', () => drawer.classList.add('hidden'));
+    document.getElementById('drawerBackdrop').addEventListener('click', () => drawer.classList.add('hidden'));
+
+    // 初始化
+    syncInputs();
+    renderAll();
   </script>
 </body>
 </html>
